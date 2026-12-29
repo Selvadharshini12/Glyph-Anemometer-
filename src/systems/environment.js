@@ -50,18 +50,24 @@ export class DesertEnvironment {
       }
     }
 
-    // Update fragile crystal payload movement & stability on the beam
-    const imbalance = (this.towers[1].offset - this.towers[0].offset) * 0.015;
-    const windPush = (wind.vx / 200) * 0.12;
-    this.crystal.vx += (imbalance + windPush - (this.crystal.t - 0.5) * 0.25) * dt;
-    this.crystal.vx *= Math.pow(0.92, dt * 60);
-    this.crystal.t = Math.max(0.08, Math.min(0.92, this.crystal.t + this.crystal.vx * dt));
+    // Realistic tilting beam & crystal balancing physics
+    const tiltDiff = this.towers[1].offset - this.towers[0].offset;
+    const beamTilt = Math.max(-0.35, Math.min(0.35, tiltDiff * 0.025));
+    const gravityAccel = Math.sin(beamTilt) * 1.4;
+    const windPush = (wind.vx / 220) * 0.1;
+    const restoringForce = -(this.crystal.t - 0.5) * 0.18;
 
-    const offCenter = Math.abs(this.crystal.t - 0.5) * 2; // 0 at center, ~0.84 at edges
-    if (this.isNetworkEqualized() && offCenter < 0.3) {
-      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 12);
+    this.crystal.vx += (gravityAccel + windPush + restoringForce) * dt;
+    this.crystal.vx *= Math.pow(0.93, dt * 60);
+    this.crystal.t = Math.max(0.06, Math.min(0.94, this.crystal.t + this.crystal.vx * dt));
+
+    const offCenter = Math.abs(this.crystal.t - 0.5) * 2;
+    const tiltSeverity = Math.abs(beamTilt) / 0.35;
+    if (this.isNetworkEqualized() && offCenter < 0.25) {
+      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 14);
     } else {
-      this.crystal.stability = Math.max(0, this.crystal.stability - (offCenter * 18 + 2) * dt);
+      const drain = (offCenter * 16 + tiltSeverity * 10 + 1.5) * dt;
+      this.crystal.stability = Math.max(0, this.crystal.stability - drain);
     }
 
     for (const m of this.dustMotes) {
@@ -139,18 +145,24 @@ export class DesertEnvironment {
 
     // 6. Drifting desert dust motes
     ctx.save();
-    // Update fragile crystal payload movement & stability on the beam
-    const imbalance = (this.towers[1].offset - this.towers[0].offset) * 0.015;
-    const windPush = (wind.vx / 200) * 0.12;
-    this.crystal.vx += (imbalance + windPush - (this.crystal.t - 0.5) * 0.25) * dt;
-    this.crystal.vx *= Math.pow(0.92, dt * 60);
-    this.crystal.t = Math.max(0.08, Math.min(0.92, this.crystal.t + this.crystal.vx * dt));
+    // Realistic tilting beam & crystal balancing physics
+    const tiltDiff = this.towers[1].offset - this.towers[0].offset;
+    const beamTilt = Math.max(-0.35, Math.min(0.35, tiltDiff * 0.025));
+    const gravityAccel = Math.sin(beamTilt) * 1.4;
+    const windPush = (wind.vx / 220) * 0.1;
+    const restoringForce = -(this.crystal.t - 0.5) * 0.18;
 
-    const offCenter = Math.abs(this.crystal.t - 0.5) * 2; // 0 at center, ~0.84 at edges
-    if (this.isNetworkEqualized() && offCenter < 0.3) {
-      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 12);
+    this.crystal.vx += (gravityAccel + windPush + restoringForce) * dt;
+    this.crystal.vx *= Math.pow(0.93, dt * 60);
+    this.crystal.t = Math.max(0.06, Math.min(0.94, this.crystal.t + this.crystal.vx * dt));
+
+    const offCenter = Math.abs(this.crystal.t - 0.5) * 2;
+    const tiltSeverity = Math.abs(beamTilt) / 0.35;
+    if (this.isNetworkEqualized() && offCenter < 0.25) {
+      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 14);
     } else {
-      this.crystal.stability = Math.max(0, this.crystal.stability - (offCenter * 18 + 2) * dt);
+      const drain = (offCenter * 16 + tiltSeverity * 10 + 1.5) * dt;
+      this.crystal.stability = Math.max(0, this.crystal.stability - drain);
     }
 
     for (const m of this.dustMotes) {
@@ -245,38 +257,41 @@ export class DesertEnvironment {
     ctx.restore();
   }
 
-  #drawNetworkLink(ctx) {
+  #getBeamEndpoints() {
     const [a, b] = this.towers;
-    const ax = a.x;
-    const ay = a.baseY - a.height * a.scale + 24;
-    const bx = b.x;
-    const by = b.baseY - b.height * b.scale + 24;
+    const ay = a.baseY - a.height * a.scale + 24 - a.offset * 1.6;
+    const by = b.baseY - b.height * b.scale + 24 - b.offset * 1.6;
+    return { ax: a.x, ay, bx: b.x, by };
+  }
+
+  #drawNetworkLink(ctx) {
+    const { ax, ay, bx, by } = this.#getBeamEndpoints();
     const equalized = this.isNetworkEqualized();
 
     ctx.save();
-    ctx.strokeStyle = equalized ? "rgba(56, 189, 248, 0.75)" : "rgba(251, 191, 36, 0.65)";
-    ctx.lineWidth = equalized ? 2.5 : 2;
-    ctx.setLineDash([8, 6]);
+    // Solid tilting beam
+    ctx.strokeStyle = equalized ? "#38bdf8" : "#fbbf24";
+    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(ax, ay);
-    ctx.quadraticCurveTo((ax + bx) / 2, Math.max(ay, by) + 28, bx, by);
+    ctx.lineTo(bx, by);
     ctx.stroke();
+
+    // End-pivot joints
+    ctx.fillStyle = "#e2e8f0";
+    for (const [px, py] of [[ax, ay], [bx, by]]) {
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   #drawCrystalPayload(ctx) {
-    const [a, b] = this.towers;
-    const ax = a.x;
-    const ay = a.baseY - a.height * a.scale + 24;
-    const bx = b.x;
-    const by = b.baseY - b.height * b.scale + 24;
-    const cx = (ax + bx) / 2;
-    const cy = Math.max(ay, by) + 28;
-
+    const { ax, ay, bx, by } = this.#getBeamEndpoints();
     const t = this.crystal.t;
-    const u = 1 - t;
-    const x = u * u * ax + 2 * u * t * cx + t * t * bx;
-    const y = u * u * ay + 2 * u * t * cy + t * t * by;
+    const x = ax + (bx - ax) * t;
+    const y = ay + (by - ay) * t;
 
     const stab = this.crystal.stability;
     const color = stab > 60 ? "#38bdf8" : stab > 30 ? "#fbbf24" : "#fb7185";

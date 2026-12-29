@@ -2,18 +2,17 @@ import { CONFIG } from "../config.js";
 
 export class DesertEnvironment {
   constructor() {
+    this.levelId = "breeze";
     this.rotorAngle = 0;
     this.windKnots = 0;
-    this.towers = [
-      { id: "A", x: 195, baseY: CONFIG.CANVAS_HEIGHT * 0.72, height: 105, scale: 0.9, offset: -6 },
-      { id: "B", x: 705, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 98, scale: 0.85, offset: 6 },
-    ];
+    this.towers = [];
     this.equalizedCooldown = 0;
     this.crystal = {
       t: 0.5, // 0 = Tower A, 0.5 = center, 1 = Tower B
       vx: 0,
       stability: 100,
     };
+    this.setLevel("breeze");
     this.dustMotes = Array.from({ length: 40 }, () => ({
       x: Math.random() * CONFIG.CANVAS_WIDTH,
       y: CONFIG.CANVAS_HEIGHT * 0.45 + Math.random() * (CONFIG.CANVAS_HEIGHT * 0.55),
@@ -21,6 +20,27 @@ export class DesertEnvironment {
       alpha: 0.15 + Math.random() * 0.3,
       speed: 0.4 + Math.random() * 0.8,
     }));
+  }
+
+  setLevel(levelId) {
+    this.levelId = levelId;
+    this.crystal.t = 0.5;
+    this.crystal.vx = 0;
+    this.crystal.stability = 100;
+
+    if (levelId === "breeze") {
+      this.towers = [
+        { id: "A", x: 195, baseY: CONFIG.CANVAS_HEIGHT * 0.72, height: 105, scale: 0.9, offset: -6 },
+        { id: "B", x: 705, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 98, scale: 0.85, offset: 6 },
+      ];
+    } else {
+      // Advanced Level 2+ layout: 3 staggered towers
+      this.towers = [
+        { id: "A", x: 150, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 100, scale: 0.88, offset: -8 },
+        { id: "B", x: 450, baseY: CONFIG.CANVAS_HEIGHT * 0.67, height: 124, scale: 1.0, offset: 7 },
+        { id: "C", x: 750, baseY: CONFIG.CANVAS_HEIGHT * 0.73, height: 104, scale: 0.9, offset: -5 },
+      ];
+    }
   }
 
   update(dt, wind, player = null) {
@@ -123,6 +143,12 @@ export class DesertEnvironment {
     this.#drawMonolith(ctx, 240, h * 0.64, 52, 110, "#5c2924", "#74342b");
     this.#drawMonolith(ctx, 510, h * 0.61, 95, 175, "#642d27", "#7d3a30");
     this.#drawMonolith(ctx, 770, h * 0.63, 64, 135, "#592622", "#70312a");
+
+    if (this.levelId !== "breeze") {
+      // Advanced Level 2+ jagged canyon spires
+      this.#drawMonolith(ctx, 355, h * 0.63, 44, 195, "#4c201c", "#662b24");
+      this.#drawMonolith(ctx, 640, h * 0.64, 48, 185, "#4c201c", "#662b24");
+    }
 
     // 4. Rolling sand dunes (back, mid, front)
     this.#drawDuneLayer(ctx, h * 0.66, 28, 0.008, "#b56034", 0);

@@ -53,6 +53,7 @@ function startGame() {
   spawnTimer = 0;
   player.reset();
   wind.setMaxSpeed(currentLevel.windMaxSpeed);
+  environment.setLevel(currentLevel.id);
   running = true;
   hud.hideOverlay();
   hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability(), "0/5 • 0.0/3s");

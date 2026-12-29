@@ -11,30 +11,62 @@
     <canvas id="game-canvas"></canvas>
 
     <div id="hud">
-      <div class="hud-item">
-        <span class="label">Score</span>
-        <span id="score-value">0</span>
+      <div class="hud-topline">
+        <div class="hud-metrics">
+          <div class="hud-item">
+            <span class="label">Score</span>
+            <span id="score-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="label">Wind speed</span>
+            <span id="wind-value">0 kt</span>
+          </div>
+          <div class="hud-item">
+            <span class="label">Rotor angle</span>
+            <span id="rotor-value">0°</span>
+          </div>
+          <div class="hud-item hud-crystal">
+            <div class="hud-value-row">
+              <span class="label">Crystal stability</span>
+              <span id="crystal-value">100%</span>
+            </div>
+            <div class="meter-track" role="progressbar" aria-label="Crystal stability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="crystal-meter" class="meter-fill"></div>
+            </div>
+          </div>
+          <div class="hud-item">
+            <span class="label">Integrity</span>
+            <span id="lives-value">3</span>
+          </div>
+          <div id="game-status" class="game-status is-ready" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="game-status-value">READY</span>
+          </div>
+        </div>
       </div>
-      <div class="hud-item">
-        <span class="label">Wind</span>
-        <span id="wind-value">0 kt</span>
+
+      <section class="hud-objectives" aria-label="Mission objectives">
+        <div class="objective-heading">
+          <span class="label">Mission progress</span>
+          <span id="objective-value" class="objective-summary">0/5 glyphs · 0.0/3.0s stable</span>
+        </div>
+        <div class="objective-task">
+          <div class="task-label"><span>Collect glyphs</span><span id="glyph-progress-value">0 / 5</span></div>
+          <div class="meter-track" role="progressbar" aria-label="Glyphs collected" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+            <div id="glyph-progress-meter" class="meter-fill"></div>
+          </div>
+        </div>
+        <div class="objective-task">
+          <div class="task-label"><span>Stabilize the network</span><span id="sync-progress-value">0.0 / 3.0s</span></div>
+          <div class="meter-track" role="progressbar" aria-label="Network stabilization time" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+            <div id="sync-progress-meter" class="meter-fill"></div>
+          </div>
+        </div>
       </div>
-      <div class="hud-item">
-        <span class="label">Rotor</span>
-        <span id="rotor-value">0°</span>
-      </div>
-      <div class="hud-item">
-        <span class="label">Crystal</span>
-        <span id="crystal-value">100%</span>
-      </div>
-      <div class="hud-item">
-        <span class="label">Integrity</span>
-        <span id="lives-value">3</span>
-      </div>
-      <div class="hud-item">
-        <span class="label">Objective</span>
-        <span id="objective-value">0/5</span>
-      </div>
+    </div>
+
+    <div id="crystal-warning" class="crystal-warning hidden">
+      ⚠ CRYSTAL UNSTABLE — EQUALIZE TOWERS
     </div>
 
     <div id="overlay" class="overlay">

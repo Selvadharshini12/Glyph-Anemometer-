@@ -56,7 +56,8 @@ function startGame() {
   environment.setLevel(currentLevel.id);
   running = true;
   hud.hideOverlay();
-  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability(), "0/5 • 0.0/3s");
+  hud.setStatus("active");
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability(), glyphsCollected, syncTimer);
 }
 
 function update(dt) {
@@ -85,9 +86,10 @@ function update(dt) {
       g.alive = false;
       if (g.isHazard) {
         lives -= 1;
+        environment.damageCrystal(15);
         if (lives <= 0) {
           running = false;
-          hud.showGameOver(score);
+          hud.showGameOver(score, "Integrity Lost");
         }
       } else {
         score += 10;
@@ -100,7 +102,7 @@ function update(dt) {
   const crystalStability = environment.getCrystalStability();
   if (crystalStability <= 0) {
     running = false;
-    hud.showGameOver(score);
+    hud.showGameOver(score, "Crystal Shattered!");
   }
 
   if (environment.isNetworkEqualized() && crystalStability >= 70) {
@@ -115,8 +117,7 @@ function update(dt) {
   }
 
   glyphs = glyphs.filter((g) => g.alive);
-  const objText = `${Math.min(5, glyphsCollected)}/5 • ${syncTimer.toFixed(1)}/3s`;
-  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), crystalStability, objText);
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), crystalStability, glyphsCollected, syncTimer);
 }
 
 function draw() {

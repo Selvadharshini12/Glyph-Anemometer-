@@ -113,6 +113,10 @@ export class DesertEnvironment {
     return Math.round(this.crystal.stability);
   }
 
+  damageCrystal(amount) {
+    this.crystal.stability = Math.max(0, this.crystal.stability - amount);
+  }
+
   isNetworkEqualized() {
     const readings = this.towers.map((t) => Math.round(this.windKnots + t.offset));
     const minR = Math.min(...readings);
@@ -178,26 +182,6 @@ export class DesertEnvironment {
 
     // 6. Drifting desert dust motes
     ctx.save();
-    // Realistic tilting beam & crystal balancing physics
-    const tiltDiff = this.towers[1].offset - this.towers[0].offset;
-    const beamTilt = Math.max(-0.35, Math.min(0.35, tiltDiff * 0.025));
-    const gravityAccel = Math.sin(beamTilt) * 1.4;
-    const windPush = (wind.vx / 220) * 0.1;
-    const restoringForce = -(this.crystal.t - 0.5) * 0.18;
-
-    this.crystal.vx += (gravityAccel + windPush + restoringForce) * dt;
-    this.crystal.vx *= Math.pow(0.93, dt * 60);
-    this.crystal.t = Math.max(0.06, Math.min(0.94, this.crystal.t + this.crystal.vx * dt));
-
-    const offCenter = Math.abs(this.crystal.t - 0.5) * 2;
-    const tiltSeverity = Math.abs(beamTilt) / 0.35;
-    if (this.isNetworkEqualized() && offCenter < 0.25) {
-      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 14);
-    } else {
-      const drain = (offCenter * 16 + tiltSeverity * 10 + 1.5) * dt;
-      this.crystal.stability = Math.max(0, this.crystal.stability - drain);
-    }
-
     for (const m of this.dustMotes) {
       ctx.fillStyle = `rgba(253, 224, 175, ${m.alpha})`;
       ctx.beginPath();

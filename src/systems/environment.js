@@ -5,10 +5,10 @@ export class DesertEnvironment {
     this.rotorAngle = 0;
     this.windKnots = 0;
     this.towers = [
-      { x: 195, baseY: CONFIG.CANVAS_HEIGHT * 0.72, height: 105, scale: 0.9 },
-      { x: 445, baseY: CONFIG.CANVAS_HEIGHT * 0.69, height: 120, scale: 1.0 },
-      { x: 705, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 98, scale: 0.85 },
+      { id: "A", x: 195, baseY: CONFIG.CANVAS_HEIGHT * 0.72, height: 105, scale: 0.9, offset: -6 },
+      { id: "B", x: 705, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 98, scale: 0.85, offset: 6 },
     ];
+    this.equalizedCooldown = 0;
     this.dustMotes = Array.from({ length: 40 }, () => ({
       x: Math.random() * CONFIG.CANVAS_WIDTH,
       y: CONFIG.CANVAS_HEIGHT * 0.45 + Math.random() * (CONFIG.CANVAS_HEIGHT * 0.55),
@@ -18,10 +18,32 @@ export class DesertEnvironment {
     }));
   }
 
-  update(dt, wind) {
+  update(dt, wind, player = null) {
     const windSpeed = Math.hypot(wind.vx, wind.vy);
     this.windKnots = wind.getSpeedKnots ? wind.getSpeedKnots() : Math.round(windSpeed * 0.4);
     this.rotorAngle += (1.5 + windSpeed * 0.08) * dt;
+    if (this.equalizedCooldown > 0) this.equalizedCooldown -= dt;
+
+    // Slight natural drift between the two nodes
+    this.towers[0].offset += Math.sin(this.rotorAngle * 0.3) * dt * 0.6;
+    this.towers[1].offset -= Math.cos(this.rotorAngle * 0.25) * dt * 0.6;
+
+    // Player equalizes both tower readings when flying near either node
+    let equalizedNow = false;
+    if (player) {
+      for (const t of this.towers) {
+        const nodeY = t.baseY - t.height * t.scale;
+        const dist = Math.hypot(player.x - t.x, player.y - nodeY);
+        if (dist < 75) {
+          this.towers[0].offset *= Math.max(0, 1 - dt * 3.5);
+          this.towers[1].offset *= Math.max(0, 1 - dt * 3.5);
+          if (this.isNetworkEqualized() && this.equalizedCooldown <= 0) {
+            this.equalizedCooldown = 3.0;
+            equalizedNow = true;
+          }
+        }
+      }
+    }
 
     for (const m of this.dustMotes) {
       m.x += wind.vx * dt * m.speed * 0.6;
@@ -32,6 +54,14 @@ export class DesertEnvironment {
       if (m.y < CONFIG.CANVAS_HEIGHT * 0.4) m.y = CONFIG.CANVAS_HEIGHT;
       if (m.y > CONFIG.CANVAS_HEIGHT) m.y = CONFIG.CANVAS_HEIGHT * 0.4;
     }
+
+    return equalizedNow;
+  }
+
+  isNetworkEqualized() {
+    const rA = Math.round(this.windKnots + this.towers[0].offset);
+    const rB = Math.round(this.windKnots + this.towers[1].offset);
+    return Math.abs(rA - rB) <= 2;
   }
 
   draw(ctx) {
@@ -70,9 +100,11 @@ export class DesertEnvironment {
     this.#drawDuneLayer(ctx, h * 0.75, 34, 0.006, "#9c4d29", 1.8);
     this.#drawDuneLayer(ctx, h * 0.85, 24, 0.009, "#7d3b20", 3.4);
 
-    // 4b. Anemometer towers with rotating cup rotors & wind speed indicators
+    // 4b. Connected two-node anemometer network
+    this.#drawNetworkLink(ctx);
     for (const t of this.towers) {
-      this.#drawTower(ctx, t.x, t.baseY, t.height, t.scale);
+      const reading = Math.max(0, Math.round(this.windKnots + t.offset));
+      this.#drawTower(ctx, t.x, t.baseY, t.height, t.scale, t.id, reading);
     }
 
     // 5. Natural desert flora silhouettes
@@ -175,7 +207,26 @@ export class DesertEnvironment {
     ctx.restore();
   }
 
-  #drawTower(ctx, x, baseY, height, scale) {
+  #drawNetworkLink(ctx) {
+    const [a, b] = this.towers;
+    const ax = a.x;
+    const ay = a.baseY - a.height * a.scale + 24;
+    const bx = b.x;
+    const by = b.baseY - b.height * b.scale + 24;
+    const equalized = this.isNetworkEqualized();
+
+    ctx.save();
+    ctx.strokeStyle = equalized ? "rgba(56, 189, 248, 0.75)" : "rgba(251, 191, 36, 0.65)";
+    ctx.lineWidth = equalized ? 2.5 : 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo((ax + bx) / 2, Math.max(ay, by) + 28, bx, by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  #drawTower(ctx, x, baseY, height, scale, id, reading) {
     ctx.save();
     ctx.translate(x, baseY);
     ctx.scale(scale, scale);
@@ -272,7 +323,7 @@ export class DesertEnvironment {
     ctx.font = "bold 10px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${this.windKnots} kt`, 0, badgeY);
+    ctx.fillText(`${id}: ${reading} kt`, 0, badgeY);
 
     ctx.restore();
   }

@@ -48,8 +48,11 @@ function startGame() {
 
 function update(dt) {
   wind.update(dt);
-  environment.update(dt, wind);
+  const equalizedBonus = environment.update(dt, wind, running ? player : null);
   if (!running) return;
+  if (equalizedBonus) {
+    score += 25;
+  }
 
   player.update(dt, input.getAxis(), wind, input.getRotorInput(), input.mouse);
 

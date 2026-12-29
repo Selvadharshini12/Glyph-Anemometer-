@@ -19,10 +19,14 @@ const player = new Player();
 
 let glyphs = [];
 let score = 0;
+let glyphsCollected = 0;
+let syncTimer = 0;
 let lives = CONFIG.MAX_LIVES;
 let spawnTimer = 0;
 let running = false;
 let lastTime = 0;
+
+const LEVEL_ORDER = ["breeze", "gale", "tempest"];
 
 const hud = new HUD({
   onStart: startGame,
@@ -32,10 +36,18 @@ const hud = new HUD({
       wind.setMaxSpeed(currentLevel.windMaxSpeed);
     }
   },
+  onNextLevel: () => {
+    const idx = LEVEL_ORDER.indexOf(currentLevel.id);
+    const nextId = LEVEL_ORDER[(idx + 1) % LEVEL_ORDER.length];
+    currentLevel = LEVELS[nextId];
+    startGame();
+  },
 });
 
 function startGame() {
   score = 0;
+  glyphsCollected = 0;
+  syncTimer = 0;
   lives = CONFIG.MAX_LIVES;
   glyphs = [];
   spawnTimer = 0;
@@ -43,7 +55,7 @@ function startGame() {
   wind.setMaxSpeed(currentLevel.windMaxSpeed);
   running = true;
   hud.hideOverlay();
-  hud.update(score, wind.getSpeedKnots(), lives);
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability(), "0/5 • 0.0/3s");
 }
 
 function update(dt) {
@@ -76,12 +88,32 @@ function update(dt) {
         }
       } else {
         score += 10;
+        glyphsCollected += 1;
       }
     }
   }
 
+  // Check crystal shatter & Level 1 victory conditions
+  const crystalStability = environment.getCrystalStability();
+  if (crystalStability <= 0) {
+    running = false;
+    hud.showGameOver(score);
+  }
+
+  if (environment.isNetworkEqualized() && crystalStability >= 70) {
+    syncTimer = Math.min(3.0, syncTimer + dt);
+  } else {
+    syncTimer = Math.max(0, syncTimer - dt * 0.5);
+  }
+
+  if (running && glyphsCollected >= 5 && syncTimer >= 3.0) {
+    running = false;
+    hud.showVictory(score, currentLevel.name);
+  }
+
   glyphs = glyphs.filter((g) => g.alive);
-  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability());
+  const objText = `${Math.min(5, glyphsCollected)}/5 • ${syncTimer.toFixed(1)}/3s`;
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), crystalStability, objText);
 }
 
 function draw() {

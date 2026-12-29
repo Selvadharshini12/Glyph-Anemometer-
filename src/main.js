@@ -70,9 +70,11 @@ function update(dt) {
   player.update(dt, input.getAxis(), wind, input.getRotorInput(), input.mouse);
 
   spawnTimer += dt;
-  if (spawnTimer >= currentLevel.spawnInterval) {
+  const effectiveInterval = wind.isGusting ? currentLevel.spawnInterval * 0.72 : currentLevel.spawnInterval;
+  if (spawnTimer >= effectiveInterval) {
     spawnTimer = 0;
-    const isHazard = Math.random() < currentLevel.hazardChance;
+    const hazardChance = wind.isGusting ? Math.min(0.65, currentLevel.hazardChance + 0.15) : currentLevel.hazardChance;
+    const isHazard = Math.random() < hazardChance;
     glyphs.push(new Glyph(isHazard));
   }
 

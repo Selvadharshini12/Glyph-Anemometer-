@@ -49,10 +49,11 @@ export class DesertEnvironment {
     this.rotorAngle += (1.5 + windSpeed * 0.08) * dt;
     if (this.equalizedCooldown > 0) this.equalizedCooldown -= dt;
 
-    // Slight natural drift across all connected nodes
+    // Slight natural drift + active wind erosion across all connected nodes
+    const erosionFactor = wind.isGusting ? 1.8 : 1.0;
     for (let i = 0; i < this.towers.length; i++) {
       const phase = i % 2 === 0 ? 1 : -1;
-      this.towers[i].offset += Math.sin(this.rotorAngle * (0.25 + i * 0.05)) * dt * 0.6 * phase;
+      this.towers[i].offset += Math.sin(this.rotorAngle * (0.25 + i * 0.05)) * dt * 0.6 * phase * erosionFactor;
     }
 
     // Player equalizes tower readings when flying near any node, responding to rotor adjustments

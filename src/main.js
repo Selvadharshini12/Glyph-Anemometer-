@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js";
+import { CONFIG, LEVELS } from "./config.js";
 import { InputHandler } from "./systems/input.js";
 import { WindSystem } from "./systems/wind.js";
 import { Player } from "./entities/player.js";
@@ -10,8 +10,9 @@ const ctx = canvas.getContext("2d");
 canvas.width = CONFIG.CANVAS_WIDTH;
 canvas.height = CONFIG.CANVAS_HEIGHT;
 
+let currentLevel = LEVELS.gale;
 const input = new InputHandler();
-const wind = new WindSystem();
+const wind = new WindSystem(currentLevel.windMaxSpeed);
 const player = new Player();
 
 let glyphs = [];
@@ -21,7 +22,15 @@ let spawnTimer = 0;
 let running = false;
 let lastTime = 0;
 
-const hud = new HUD(startGame);
+const hud = new HUD({
+  onStart: startGame,
+  onSelectLevel: (levelId) => {
+    if (LEVELS[levelId]) {
+      currentLevel = LEVELS[levelId];
+      wind.setMaxSpeed(currentLevel.windMaxSpeed);
+    }
+  },
+});
 
 function startGame() {
   score = 0;
@@ -29,6 +38,7 @@ function startGame() {
   glyphs = [];
   spawnTimer = 0;
   player.reset();
+  wind.setMaxSpeed(currentLevel.windMaxSpeed);
   running = true;
   hud.hideOverlay();
   hud.update(score, wind.getSpeedKnots(), lives);
@@ -41,9 +51,9 @@ function update(dt) {
   player.update(dt, input.getAxis(), wind);
 
   spawnTimer += dt;
-  if (spawnTimer >= CONFIG.GLYPH_SPAWN_INTERVAL) {
+  if (spawnTimer >= currentLevel.spawnInterval) {
     spawnTimer = 0;
-    const isHazard = Math.random() < 0.3;
+    const isHazard = Math.random() < currentLevel.hazardChance;
     glyphs.push(new Glyph(isHazard));
   }
 

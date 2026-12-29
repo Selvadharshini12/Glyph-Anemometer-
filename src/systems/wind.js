@@ -1,7 +1,8 @@
 import { CONFIG } from "../config.js";
 
 export class WindSystem {
-  constructor() {
+  constructor(maxSpeed = 150) {
+    this.maxSpeed = maxSpeed;
     this.vx = 40;
     this.vy = 0;
     this.targetVx = 40;
@@ -16,12 +17,16 @@ export class WindSystem {
     }));
   }
 
+  setMaxSpeed(maxSpeed) {
+    this.maxSpeed = maxSpeed;
+  }
+
   update(dt) {
     this.timer += dt;
     if (this.timer >= CONFIG.WIND_CHANGE_INTERVAL) {
       this.timer = 0;
       const angle = Math.random() * Math.PI * 2;
-      const speed = 35 + Math.random() * (CONFIG.WIND_MAX_SPEED - 35);
+      const speed = 35 + Math.random() * (this.maxSpeed - 35);
       this.targetVx = Math.cos(angle) * speed;
       this.targetVy = Math.sin(angle) * speed;
     }

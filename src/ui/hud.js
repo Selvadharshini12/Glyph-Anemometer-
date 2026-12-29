@@ -1,14 +1,36 @@
 export class HUD {
-  constructor(onStart) {
+  constructor({ onStart, onSelectLevel }) {
     this.scoreEl = document.getElementById("score-value");
     this.windEl = document.getElementById("wind-value");
     this.livesEl = document.getElementById("lives-value");
-    this.overlay = document.getElementById("overlay");
-    this.overlayTitle = document.getElementById("overlay-title");
-    this.overlaySubtitle = document.getElementById("overlay-subtitle");
-    this.startBtn = document.getElementById("start-btn");
 
-    this.startBtn.addEventListener("click", onStart);
+    this.overlay = document.getElementById("overlay");
+    this.menuView = document.getElementById("menu-view");
+    this.instructionsView = document.getElementById("instructions-view");
+    this.gameoverView = document.getElementById("gameover-view");
+    this.gameoverScore = document.getElementById("gameover-score");
+
+    this.levelButtons = Array.from(document.querySelectorAll(".level-btn"));
+
+    document.getElementById("start-btn").addEventListener("click", onStart);
+    document.getElementById("retry-btn").addEventListener("click", onStart);
+    document.getElementById("instructions-btn").addEventListener("click", () => {
+      this.showView("instructions");
+    });
+    document.getElementById("back-to-menu-btn").addEventListener("click", () => {
+      this.showView("menu");
+    });
+    document.getElementById("gameover-menu-btn").addEventListener("click", () => {
+      this.showView("menu");
+    });
+
+    for (const btn of this.levelButtons) {
+      btn.addEventListener("click", () => {
+        for (const b of this.levelButtons) b.classList.remove("active");
+        btn.classList.add("active");
+        onSelectLevel(btn.dataset.level);
+      });
+    }
   }
 
   update(score, windKnots, lives) {
@@ -17,13 +39,19 @@ export class HUD {
     this.livesEl.textContent = String(lives);
   }
 
+  showView(viewName) {
+    this.overlay.classList.remove("hidden");
+    this.menuView.classList.toggle("hidden", viewName !== "menu");
+    this.instructionsView.classList.toggle("hidden", viewName !== "instructions");
+    this.gameoverView.classList.toggle("hidden", viewName !== "gameover");
+  }
+
   hideOverlay() {
     this.overlay.classList.add("hidden");
   }
 
   showGameOver(score) {
-    this.overlayTitle.textContent = "Storm Over";
-    this.overlaySubtitle.innerHTML = `Final Score: <strong>${score}</strong><br />Press Launch to ride the wind again.`;
-    this.overlay.classList.remove("hidden");
+    this.gameoverScore.innerHTML = `Final Score: <strong>${score}</strong>`;
+    this.showView("gameover");
   }
 }

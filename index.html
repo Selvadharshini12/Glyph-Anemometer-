@@ -26,13 +26,61 @@
     </div>
 
     <div id="overlay" class="overlay">
-      <div class="overlay-card">
-        <h1 id="overlay-title">Glyph Anemometer</h1>
-        <p id="overlay-subtitle">
-          Ride the wind currents, collect glowing glyphs, and avoid storm shards.
-          <br />Move with <strong>WASD</strong> or <strong>Arrow Keys</strong>.
+      <!-- Main Menu View -->
+      <div id="menu-view" class="overlay-card">
+        <div class="badge">Wind &amp; Glyph Arcade</div>
+        <h1>Glyph Anemometer</h1>
+        <p class="subtitle">
+          Pilot your spinning anemometer through shifting wind currents.
         </p>
-        <button id="start-btn" type="button">Launch</button>
+
+        <div class="level-section">
+          <div class="section-label">Select Wind Intensity</div>
+          <div id="level-buttons" class="level-grid">
+            <button type="button" class="level-btn" data-level="breeze">
+              <span class="level-name">Calm Breeze</span>
+              <span class="level-desc">Gentle</span>
+            </button>
+            <button type="button" class="level-btn active" data-level="gale">
+              <span class="level-name">Gale Force</span>
+              <span class="level-desc">Balanced</span>
+            </button>
+            <button type="button" class="level-btn" data-level="tempest">
+              <span class="level-name">Tempest</span>
+              <span class="level-desc">Intense</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="start-btn" class="btn-primary" type="button">Start Game</button>
+          <button id="instructions-btn" class="btn-secondary" type="button">Instructions</button>
+        </div>
+      </div>
+
+      <!-- Instructions View -->
+      <div id="instructions-view" class="overlay-card hidden">
+        <h2>How to Play</h2>
+        <ul class="instructions-list">
+          <li><strong>Move:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to steer against the wind.</li>
+          <li><strong>Collect Glyphs:</strong> Catch glowing cyan glyphs (☉ ☍ ❖ ✦ ◈) for <strong>+10</strong> points.</li>
+          <li><strong>Avoid Storm Shards:</strong> Red <strong>✕</strong> shards damage your integrity.</li>
+          <li><strong>Wind Currents:</strong> Wind shifts periodically—watch the particle streaks!</li>
+        </ul>
+        <div class="menu-actions">
+          <button id="back-to-menu-btn" class="btn-primary" type="button">Back to Menu</button>
+        </div>
+      </div>
+
+      <!-- Game Over View -->
+      <div id="gameover-view" class="overlay-card hidden">
+        <div class="badge badge-danger">Storm Over</div>
+        <h2>Flight Ended</h2>
+        <p id="gameover-score" class="subtitle">Final Score: <strong>0</strong></p>
+        <div class="menu-actions">
+          <button id="retry-btn" class="btn-primary" type="button">Play Again</button>
+          <button id="gameover-menu-btn" class="btn-secondary" type="button">Main Menu</button>
+        </div>
       </div>
     </div>
   </div>

@@ -49,19 +49,24 @@ export class DesertEnvironment {
     this.rotorAngle += (1.5 + windSpeed * 0.08) * dt;
     if (this.equalizedCooldown > 0) this.equalizedCooldown -= dt;
 
-    // Slight natural drift between the two nodes
-    this.towers[0].offset += Math.sin(this.rotorAngle * 0.3) * dt * 0.6;
-    this.towers[1].offset -= Math.cos(this.rotorAngle * 0.25) * dt * 0.6;
+    // Slight natural drift across all connected nodes
+    for (let i = 0; i < this.towers.length; i++) {
+      const phase = i % 2 === 0 ? 1 : -1;
+      this.towers[i].offset += Math.sin(this.rotorAngle * (0.25 + i * 0.05)) * dt * 0.6 * phase;
+    }
 
-    // Player equalizes both tower readings when flying near either node
+    // Player equalizes tower readings when flying near any node, responding to rotor adjustments
     let equalizedNow = false;
     if (player) {
-      for (const t of this.towers) {
+      const rotorFactor = 1 + Math.abs(Math.sin(player.spin)) * 0.8;
+      for (let i = 0; i < this.towers.length; i++) {
+        const t = this.towers[i];
         const nodeY = t.baseY - t.height * t.scale;
         const dist = Math.hypot(player.x - t.x, player.y - nodeY);
-        if (dist < 75) {
-          this.towers[0].offset *= Math.max(0, 1 - dt * 3.5);
-          this.towers[1].offset *= Math.max(0, 1 - dt * 3.5);
+        if (dist < 85) {
+          t.offset *= Math.max(0, 1 - dt * 3.5 * rotorFactor);
+          if (i > 0) this.towers[i - 1].offset *= Math.max(0, 1 - dt * 1.5);
+          if (i < this.towers.length - 1) this.towers[i + 1].offset *= Math.max(0, 1 - dt * 1.5);
           if (this.isNetworkEqualized() && this.equalizedCooldown <= 0) {
             this.equalizedCooldown = 3.0;
             equalizedNow = true;
@@ -108,9 +113,10 @@ export class DesertEnvironment {
   }
 
   isNetworkEqualized() {
-    const rA = Math.round(this.windKnots + this.towers[0].offset);
-    const rB = Math.round(this.windKnots + this.towers[1].offset);
-    return Math.abs(rA - rB) <= 2;
+    const readings = this.towers.map((t) => Math.round(this.windKnots + t.offset));
+    const minR = Math.min(...readings);
+    const maxR = Math.max(...readings);
+    return maxR - minR <= 2;
   }
 
   draw(ctx) {
@@ -291,24 +297,29 @@ export class DesertEnvironment {
   }
 
   #drawNetworkLink(ctx) {
-    const { ax, ay, bx, by } = this.#getBeamEndpoints();
     const equalized = this.isNetworkEqualized();
-
     ctx.save();
-    // Solid tilting beam
-    ctx.strokeStyle = equalized ? "#38bdf8" : "#fbbf24";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
+    for (let i = 0; i < this.towers.length - 1; i++) {
+      const a = this.towers[i];
+      const b = this.towers[i + 1];
+      const ax = a.x;
+      const ay = a.baseY - a.height * a.scale + 24 - a.offset * 1.6;
+      const bx = b.x;
+      const by = b.baseY - b.height * b.scale + 24 - b.offset * 1.6;
 
-    // End-pivot joints
-    ctx.fillStyle = "#e2e8f0";
-    for (const [px, py] of [[ax, ay], [bx, by]]) {
+      ctx.strokeStyle = equalized ? "#38bdf8" : "#fbbf24";
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      for (const [px, py] of [[ax, ay], [bx, by]]) {
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }

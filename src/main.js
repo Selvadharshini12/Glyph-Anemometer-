@@ -13,7 +13,7 @@ canvas.height = CONFIG.CANVAS_HEIGHT;
 
 let currentLevel = LEVELS.gale;
 const environment = new DesertEnvironment();
-const input = new InputHandler();
+const input = new InputHandler(canvas);
 const wind = new WindSystem(currentLevel.windMaxSpeed);
 const player = new Player();
 
@@ -51,7 +51,7 @@ function update(dt) {
   environment.update(dt, wind);
   if (!running) return;
 
-  player.update(dt, input.getAxis(), wind);
+  player.update(dt, input.getAxis(), wind, input.getRotorInput(), input.mouse);
 
   spawnTimer += dt;
   if (spawnTimer >= currentLevel.spawnInterval) {
@@ -78,7 +78,7 @@ function update(dt) {
   }
 
   glyphs = glyphs.filter((g) => g.alive);
-  hud.update(score, wind.getSpeedKnots(), lives);
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees());
 }
 
 function draw() {

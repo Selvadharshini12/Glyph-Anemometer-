@@ -1,6 +1,7 @@
 export class InputHandler {
-  constructor() {
+  constructor(canvas) {
     this.keys = new Set();
+    this.mouse = { x: 0, y: 0, active: false };
 
     window.addEventListener("keydown", (e) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
@@ -12,6 +13,21 @@ export class InputHandler {
     window.addEventListener("keyup", (e) => {
       this.keys.delete(e.key.toLowerCase());
     });
+
+    if (canvas) {
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        this.mouse.x = (e.clientX - rect.left) * scaleX;
+        this.mouse.y = (e.clientY - rect.top) * scaleY;
+        this.mouse.active = true;
+      });
+
+      canvas.addEventListener("mouseleave", () => {
+        this.mouse.active = false;
+      });
+    }
   }
 
   getAxis() {
@@ -30,5 +46,12 @@ export class InputHandler {
     }
 
     return { x, y };
+  }
+
+  getRotorInput() {
+    let delta = 0;
+    if (this.keys.has("q") || this.keys.has(",")) delta -= 1;
+    if (this.keys.has("e") || this.keys.has(".")) delta += 1;
+    return delta;
   }
 }

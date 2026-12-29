@@ -2,6 +2,7 @@ export class HUD {
   constructor({ onStart, onSelectLevel }) {
     this.scoreEl = document.getElementById("score-value");
     this.windEl = document.getElementById("wind-value");
+    this.rotorEl = document.getElementById("rotor-value");
     this.livesEl = document.getElementById("lives-value");
 
     this.overlay = document.getElementById("overlay");
@@ -33,9 +34,10 @@ export class HUD {
     }
   }
 
-  update(score, windKnots, lives) {
+  update(score, windKnots, lives, rotorDeg = 0) {
     this.scoreEl.textContent = String(score);
     this.windEl.textContent = `${windKnots} kt`;
+    this.rotorEl.textContent = `${rotorDeg}°`;
     this.livesEl.textContent = String(lives);
   }
 

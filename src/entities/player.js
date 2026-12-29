@@ -14,7 +14,7 @@ export class Player {
     this.spin = 0;
   }
 
-  update(dt, inputAxis, wind) {
+  update(dt, inputAxis, wind, rotorInput = 0, mouse = null) {
     this.vx += (inputAxis.x * CONFIG.PLAYER_ACCEL + wind.vx * 0.45) * dt;
     this.vy += (inputAxis.y * CONFIG.PLAYER_ACCEL + wind.vy * 0.45) * dt;
 
@@ -28,8 +28,23 @@ export class Player {
     this.x = Math.max(this.radius, Math.min(CONFIG.CANVAS_WIDTH - this.radius, this.x));
     this.y = Math.max(this.radius, Math.min(CONFIG.CANVAS_HEIGHT - this.radius, this.y));
 
-    const windSpeed = Math.hypot(wind.vx, wind.vy);
-    this.spin += (2 + windSpeed * 0.06) * dt;
+    if (rotorInput !== 0) {
+      this.spin += rotorInput * 3.8 * dt;
+    } else if (mouse && mouse.active) {
+      const target = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+      let diff = target - this.spin;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.spin += diff * Math.min(1, dt * 10);
+    } else {
+      const windSpeed = Math.hypot(wind.vx, wind.vy);
+      this.spin += (1.2 + windSpeed * 0.04) * dt;
+    }
+  }
+
+  getRotorDegrees() {
+    const deg = Math.round(((this.spin * 180) / Math.PI) % 360);
+    return deg < 0 ? deg + 360 : deg;
   }
 
   draw(ctx) {

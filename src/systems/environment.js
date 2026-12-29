@@ -9,6 +9,11 @@ export class DesertEnvironment {
       { id: "B", x: 705, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 98, scale: 0.85, offset: 6 },
     ];
     this.equalizedCooldown = 0;
+    this.crystal = {
+      t: 0.5, // 0 = Tower A, 0.5 = center, 1 = Tower B
+      vx: 0,
+      stability: 100,
+    };
     this.dustMotes = Array.from({ length: 40 }, () => ({
       x: Math.random() * CONFIG.CANVAS_WIDTH,
       y: CONFIG.CANVAS_HEIGHT * 0.45 + Math.random() * (CONFIG.CANVAS_HEIGHT * 0.55),
@@ -45,6 +50,20 @@ export class DesertEnvironment {
       }
     }
 
+    // Update fragile crystal payload movement & stability on the beam
+    const imbalance = (this.towers[1].offset - this.towers[0].offset) * 0.015;
+    const windPush = (wind.vx / 200) * 0.12;
+    this.crystal.vx += (imbalance + windPush - (this.crystal.t - 0.5) * 0.25) * dt;
+    this.crystal.vx *= Math.pow(0.92, dt * 60);
+    this.crystal.t = Math.max(0.08, Math.min(0.92, this.crystal.t + this.crystal.vx * dt));
+
+    const offCenter = Math.abs(this.crystal.t - 0.5) * 2; // 0 at center, ~0.84 at edges
+    if (this.isNetworkEqualized() && offCenter < 0.3) {
+      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 12);
+    } else {
+      this.crystal.stability = Math.max(0, this.crystal.stability - (offCenter * 18 + 2) * dt);
+    }
+
     for (const m of this.dustMotes) {
       m.x += wind.vx * dt * m.speed * 0.6;
       m.y += wind.vy * dt * m.speed * 0.2;
@@ -56,6 +75,10 @@ export class DesertEnvironment {
     }
 
     return equalizedNow;
+  }
+
+  getCrystalStability() {
+    return Math.round(this.crystal.stability);
   }
 
   isNetworkEqualized() {
@@ -100,8 +123,9 @@ export class DesertEnvironment {
     this.#drawDuneLayer(ctx, h * 0.75, 34, 0.006, "#9c4d29", 1.8);
     this.#drawDuneLayer(ctx, h * 0.85, 24, 0.009, "#7d3b20", 3.4);
 
-    // 4b. Connected two-node anemometer network
+    // 4b. Connected two-node anemometer network & fragile crystal payload
     this.#drawNetworkLink(ctx);
+    this.#drawCrystalPayload(ctx);
     for (const t of this.towers) {
       const reading = Math.max(0, Math.round(this.windKnots + t.offset));
       this.#drawTower(ctx, t.x, t.baseY, t.height, t.scale, t.id, reading);
@@ -115,6 +139,20 @@ export class DesertEnvironment {
 
     // 6. Drifting desert dust motes
     ctx.save();
+    // Update fragile crystal payload movement & stability on the beam
+    const imbalance = (this.towers[1].offset - this.towers[0].offset) * 0.015;
+    const windPush = (wind.vx / 200) * 0.12;
+    this.crystal.vx += (imbalance + windPush - (this.crystal.t - 0.5) * 0.25) * dt;
+    this.crystal.vx *= Math.pow(0.92, dt * 60);
+    this.crystal.t = Math.max(0.08, Math.min(0.92, this.crystal.t + this.crystal.vx * dt));
+
+    const offCenter = Math.abs(this.crystal.t - 0.5) * 2; // 0 at center, ~0.84 at edges
+    if (this.isNetworkEqualized() && offCenter < 0.3) {
+      this.crystal.stability = Math.min(100, this.crystal.stability + dt * 12);
+    } else {
+      this.crystal.stability = Math.max(0, this.crystal.stability - (offCenter * 18 + 2) * dt);
+    }
+
     for (const m of this.dustMotes) {
       ctx.fillStyle = `rgba(253, 224, 175, ${m.alpha})`;
       ctx.beginPath();
@@ -223,6 +261,46 @@ export class DesertEnvironment {
     ctx.moveTo(ax, ay);
     ctx.quadraticCurveTo((ax + bx) / 2, Math.max(ay, by) + 28, bx, by);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  #drawCrystalPayload(ctx) {
+    const [a, b] = this.towers;
+    const ax = a.x;
+    const ay = a.baseY - a.height * a.scale + 24;
+    const bx = b.x;
+    const by = b.baseY - b.height * b.scale + 24;
+    const cx = (ax + bx) / 2;
+    const cy = Math.max(ay, by) + 28;
+
+    const t = this.crystal.t;
+    const u = 1 - t;
+    const x = u * u * ax + 2 * u * t * cx + t * t * bx;
+    const y = u * u * ay + 2 * u * t * cy + t * t * by;
+
+    const stab = this.crystal.stability;
+    const color = stab > 60 ? "#38bdf8" : stab > 30 ? "#fbbf24" : "#fb7185";
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Stability ring
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * stab) / 100);
+    ctx.stroke();
+
+    // Fragile crystal diamond
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.restore();
   }
 

@@ -3,6 +3,7 @@ export class HUD {
     this.scoreEl = document.getElementById("score-value");
     this.windEl = document.getElementById("wind-value");
     this.rotorEl = document.getElementById("rotor-value");
+    this.crystalEl = document.getElementById("crystal-value");
     this.livesEl = document.getElementById("lives-value");
 
     this.overlay = document.getElementById("overlay");
@@ -34,10 +35,11 @@ export class HUD {
     }
   }
 
-  update(score, windKnots, lives, rotorDeg = 0) {
+  update(score, windKnots, lives, rotorDeg = 0, crystalStability = 100) {
     this.scoreEl.textContent = String(score);
     this.windEl.textContent = `${windKnots} kt`;
     this.rotorEl.textContent = `${rotorDeg}°`;
+    this.crystalEl.textContent = `${crystalStability}%`;
     this.livesEl.textContent = String(lives);
   }
 

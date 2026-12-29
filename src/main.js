@@ -81,7 +81,7 @@ function update(dt) {
   }
 
   glyphs = glyphs.filter((g) => g.alive);
-  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees());
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability());
 }
 
 function draw() {

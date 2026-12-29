@@ -2,6 +2,13 @@ import { CONFIG } from "../config.js";
 
 export class DesertEnvironment {
   constructor() {
+    this.rotorAngle = 0;
+    this.windKnots = 0;
+    this.towers = [
+      { x: 195, baseY: CONFIG.CANVAS_HEIGHT * 0.72, height: 105, scale: 0.9 },
+      { x: 445, baseY: CONFIG.CANVAS_HEIGHT * 0.69, height: 120, scale: 1.0 },
+      { x: 705, baseY: CONFIG.CANVAS_HEIGHT * 0.74, height: 98, scale: 0.85 },
+    ];
     this.dustMotes = Array.from({ length: 40 }, () => ({
       x: Math.random() * CONFIG.CANVAS_WIDTH,
       y: CONFIG.CANVAS_HEIGHT * 0.45 + Math.random() * (CONFIG.CANVAS_HEIGHT * 0.55),
@@ -12,6 +19,10 @@ export class DesertEnvironment {
   }
 
   update(dt, wind) {
+    const windSpeed = Math.hypot(wind.vx, wind.vy);
+    this.windKnots = wind.getSpeedKnots ? wind.getSpeedKnots() : Math.round(windSpeed * 0.4);
+    this.rotorAngle += (1.5 + windSpeed * 0.08) * dt;
+
     for (const m of this.dustMotes) {
       m.x += wind.vx * dt * m.speed * 0.6;
       m.y += wind.vy * dt * m.speed * 0.2;
@@ -58,6 +69,11 @@ export class DesertEnvironment {
     this.#drawDuneLayer(ctx, h * 0.66, 28, 0.008, "#b56034", 0);
     this.#drawDuneLayer(ctx, h * 0.75, 34, 0.006, "#9c4d29", 1.8);
     this.#drawDuneLayer(ctx, h * 0.85, 24, 0.009, "#7d3b20", 3.4);
+
+    // 4b. Anemometer towers with rotating cup rotors & wind speed indicators
+    for (const t of this.towers) {
+      this.#drawTower(ctx, t.x, t.baseY, t.height, t.scale);
+    }
 
     // 5. Natural desert flora silhouettes
     this.#drawCactus(ctx, 145, h * 0.83, 0.9);
@@ -156,6 +172,108 @@ export class DesertEnvironment {
       ctx.arc(i * 5, -Math.abs(2 - Math.abs(i)) * 2, 5, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  #drawTower(ctx, x, baseY, height, scale) {
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(scale, scale);
+
+    const topY = -height;
+    const baseHalfW = 14;
+    const topHalfW = 4;
+
+    // Sandstone foundation pad
+    ctx.fillStyle = "#4a2216";
+    ctx.fillRect(-18, -4, 36, 6);
+
+    // Lattice tower legs
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-baseHalfW, 0);
+    ctx.lineTo(-topHalfW, topY);
+    ctx.moveTo(baseHalfW, 0);
+    ctx.lineTo(topHalfW, topY);
+    ctx.stroke();
+
+    // Cross-bracing
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.65)";
+    ctx.lineWidth = 1.2;
+    const steps = 4;
+    for (let i = 0; i < steps; i++) {
+      const t1 = i / steps;
+      const t2 = (i + 1) / steps;
+      const y1 = -height * t1;
+      const y2 = -height * t2;
+      const w1 = baseHalfW + (topHalfW - baseHalfW) * t1;
+      const w2 = baseHalfW + (topHalfW - baseHalfW) * t2;
+
+      ctx.beginPath();
+      ctx.moveTo(-w1, y1);
+      ctx.lineTo(w2, y2);
+      ctx.moveTo(w1, y1);
+      ctx.lineTo(-w2, y2);
+      ctx.stroke();
+    }
+
+    // Masthead & rotating cup rotor
+    const rotorY = topY - 10;
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, topY);
+    ctx.lineTo(0, rotorY);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(0, rotorY);
+    ctx.rotate(this.rotorAngle);
+    const armLen = 18;
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      const cx = Math.cos(a) * armLen;
+      const cy = Math.sin(a) * armLen;
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      // Cup
+      ctx.fillStyle = "#38bdf8";
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, a + 0.3, a + Math.PI + 0.3);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Clear wind speed indicator badge on tower
+    const badgeY = topY + 24;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-24, badgeY - 10, 48, 20, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${this.windKnots} kt`, 0, badgeY);
+
     ctx.restore();
   }
 }

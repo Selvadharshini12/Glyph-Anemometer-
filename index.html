@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glyph Anemometer</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud">
+      <div class="hud-item">
+        <span class="label">Score</span>
+        <span id="score-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">Wind</span>
+        <span id="wind-value">0 kt</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">Integrity</span>
+        <span id="lives-value">3</span>
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <h1 id="overlay-title">Glyph Anemometer</h1>
+        <p id="overlay-subtitle">
+          Ride the wind currents, collect glowing glyphs, and avoid storm shards.
+          <br />Move with <strong>WASD</strong> or <strong>Arrow Keys</strong>.
+        </p>
+        <button id="start-btn" type="button">Launch</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

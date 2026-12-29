@@ -1,4 +1,5 @@
 import { CONFIG, LEVELS } from "./config.js";
+import { DesertEnvironment } from "./systems/environment.js";
 import { InputHandler } from "./systems/input.js";
 import { WindSystem } from "./systems/wind.js";
 import { Player } from "./entities/player.js";
@@ -11,6 +12,7 @@ canvas.width = CONFIG.CANVAS_WIDTH;
 canvas.height = CONFIG.CANVAS_HEIGHT;
 
 let currentLevel = LEVELS.gale;
+const environment = new DesertEnvironment();
 const input = new InputHandler();
 const wind = new WindSystem(currentLevel.windMaxSpeed);
 const player = new Player();
@@ -46,6 +48,7 @@ function startGame() {
 
 function update(dt) {
   wind.update(dt);
+  environment.update(dt, wind);
   if (!running) return;
 
   player.update(dt, input.getAxis(), wind);
@@ -80,6 +83,7 @@ function update(dt) {
 
 function draw() {
   ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+  environment.draw(ctx);
   wind.draw(ctx);
   for (const g of glyphs) {
     g.draw(ctx);

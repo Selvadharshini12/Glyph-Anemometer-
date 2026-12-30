@@ -2,6 +2,7 @@ export class HUD {
   constructor({ onStart, onSelectLevel, onNextLevel }) {
     this.scoreEl = document.getElementById("score-value");
     this.windEl = document.getElementById("wind-value");
+    this.windConditionEl = document.getElementById("wind-condition");
     this.rotorEl = document.getElementById("rotor-value");
     this.crystalEl = document.getElementById("crystal-value");
     this.crystalMeter = document.getElementById("crystal-meter");
@@ -12,6 +13,8 @@ export class HUD {
     this.glyphProgressMeter = document.getElementById("glyph-progress-meter");
     this.syncProgressValue = document.getElementById("sync-progress-value");
     this.syncProgressMeter = document.getElementById("sync-progress-meter");
+    this.glyphProgressTask = this.glyphProgressMeter.closest(".objective-task");
+    this.syncProgressTask = this.syncProgressMeter.closest(".objective-task");
     this.progressTracks = Array.from(document.querySelectorAll(".hud-objectives .meter-track"));
     this.statusEl = document.getElementById("game-status");
     this.statusValue = document.getElementById("game-status-value");
@@ -55,9 +58,12 @@ export class HUD {
     }
   }
 
-  update(score, windKnots, lives, rotorDeg = 0, crystalStability = 100, glyphsCollected = 0, syncTime = 0) {
+  update(score, windKnots, lives, rotorDeg = 0, crystalStability = 100, glyphsCollected = 0, syncTime = 0, isGusting = false) {
     this.scoreEl.textContent = String(score);
     this.windEl.textContent = `${windKnots} kt`;
+    this.windConditionEl.textContent = isGusting ? "GUSTING" : "STEADY";
+    this.windConditionEl.setAttribute("aria-label", `Wind condition: ${isGusting ? "gusting" : "steady"}`);
+    this.windConditionEl.classList.toggle("is-gusting", isGusting);
     this.rotorEl.textContent = `${rotorDeg}°`;
     this.crystalEl.textContent = `${crystalStability}%`;
     const stability = Math.max(0, Math.min(100, crystalStability));
@@ -76,8 +82,10 @@ export class HUD {
     const syncProgress = Math.max(0, Math.min(3, syncTime));
     this.glyphProgressValue.textContent = `${glyphProgress} / 5`;
     this.glyphProgressMeter.style.width = `${(glyphProgress / 5) * 100}%`;
+    this.glyphProgressTask.classList.toggle("is-complete", glyphProgress >= 5);
     this.syncProgressValue.textContent = `${syncProgress.toFixed(1)} / 3.0s`;
     this.syncProgressMeter.style.width = `${(syncProgress / 3) * 100}%`;
+    this.syncProgressTask.classList.toggle("is-complete", syncProgress >= 3);
     this.objectiveEl.textContent = `${glyphProgress}/5 glyphs · ${syncProgress.toFixed(1)}/3.0s stable`;
     for (const [index, progress] of [glyphProgress, syncProgress].entries()) {
       this.progressTracks[index].setAttribute("aria-valuenow", String(progress));

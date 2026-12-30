@@ -98,6 +98,21 @@ body {
   color: #38bdf8;
 }
 
+.hud-item .hud-value-row > span.wind-condition {
+  padding: 2px 5px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 999px;
+  color: #67e8f9;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.hud-item .hud-value-row > span.wind-condition.is-gusting {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+}
+
 #crystal-value[data-state="warning"] {
   color: #fbbf24;
 }
@@ -171,6 +186,14 @@ body {
 
 .game-status.is-victory {
   color: #86efac;
+}
+
+.objective-task.is-complete .task-label > span:last-child {
+  color: #86efac;
+}
+
+.objective-task.is-complete .meter-fill {
+  background: linear-gradient(90deg, #22c55e, #86efac);
 }
 
 .hud-objectives {
@@ -482,4 +505,79 @@ body {
   .objective-summary {
     font-size: 0.6rem;
   }
+}
+
+@media (max-width: 320px) {
+  #hud {
+    gap: 4px;
+  }
+
+  .hud-metrics {
+    align-items: start;
+  }
+
+  .hud-item {
+    min-height: 0;
+    gap: 2px;
+    padding: 4px 5px;
+  }
+
+  .hud-item .label {
+    font-size: 0.48rem;
+    letter-spacing: 0.04em;
+  }
+
+  .hud-item > span:last-child,
+  .hud-value-row > span:last-child {
+    font-size: 0.78rem;
+  }
+
+  .hud-crystal .hud-value-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .hud-item .hud-value-row > span.wind-condition {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border-color: transparent;
+    background: #67e8f9;
+    font-size: 0;
+  }
+
+  .hud-item .hud-value-row > span.wind-condition.is-gusting {
+    background: #fbbf24;
+  }
+
+  .game-status {
+    min-height: 0;
+    padding: 4px 5px;
+  }
+
+  .hud-objectives {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .objective-heading {
+    grid-column: 1 / -1;
+  }
+
+  .objective-summary {
+    display: none;
+  }
+
+  .task-label {
+    gap: 3px;
+    font-size: 0.52rem;
+    white-space: nowrap;
+  }
+
+  .hud-objectives .meter-track {
+    height: 4px;
+  }
+
 }

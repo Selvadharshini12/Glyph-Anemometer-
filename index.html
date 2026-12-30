@@ -19,7 +19,10 @@
           </div>
           <div class="hud-item">
             <span class="label">Wind speed</span>
-            <span id="wind-value">0 kt</span>
+            <div class="hud-value-row">
+              <span id="wind-value">0 kt</span>
+              <span id="wind-condition" class="wind-condition" aria-label="Wind condition: steady">STEADY</span>
+            </div>
           </div>
           <div class="hud-item">
             <span class="label">Rotor angle</span>
@@ -57,7 +60,7 @@
           </div>
         </div>
         <div class="objective-task">
-          <div class="task-label"><span>Stabilize the network</span><span id="sync-progress-value">0.0 / 3.0s</span></div>
+          <div class="task-label"><span>Stabilize network</span><span id="sync-progress-value">0.0 / 3.0s</span></div>
           <div class="meter-track" role="progressbar" aria-label="Network stabilization time" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
             <div id="sync-progress-meter" class="meter-fill"></div>
           </div>

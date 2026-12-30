@@ -57,7 +57,7 @@ function startGame() {
   running = true;
   hud.hideOverlay();
   hud.setStatus("active");
-  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability(), glyphsCollected, syncTimer);
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), environment.getCrystalStability(), glyphsCollected, syncTimer, wind.isGusting);
 }
 
 function update(dt) {
@@ -117,7 +117,7 @@ function update(dt) {
   }
 
   glyphs = glyphs.filter((g) => g.alive);
-  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), crystalStability, glyphsCollected, syncTimer);
+  hud.update(score, wind.getSpeedKnots(), lives, player.getRotorDegrees(), crystalStability, glyphsCollected, syncTimer, wind.isGusting);
 }
 
 function draw() {
